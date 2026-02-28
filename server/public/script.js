@@ -1,9 +1,9 @@
-// ================= GLOBAL STATE =================
+//  GLOBAL STATE 
 let accessToken = "";
 let refreshToken = "";
 let countdownInterval = null;
 
-// ================= DOM REFERENCES =================
+//  DOM REFERENCES 
 const signupEmail = document.getElementById("signupEmail");
 const signupPassword = document.getElementById("signupPassword");
 const signupRole = document.getElementById("signupRole");
@@ -29,7 +29,7 @@ const jwtSignatureBox = document.getElementById("jwtSignature");
 const accessFlow = document.getElementById("accessFlow");
 const refreshFlow = document.getElementById("refreshFlow");
 
-// ================= SAFE JSON HELPER =================
+//  SAFE JSON HELPER 
 async function safeJson(res) {
   const text = await res.text();
   try {
@@ -39,7 +39,7 @@ async function safeJson(res) {
   }
 }
 
-// ================= JWT DECODER =================
+//  JWT DECODER 
 function decodeJWTParts(token) {
   if (!token) return null;
 
@@ -72,7 +72,7 @@ function updateJWTUI(token) {
   jwtSignatureBox.textContent = decoded.signature;
 }
 
-// ================= SIGNUP =================
+//  SIGNUP 
 async function signup() {
   const email = signupEmail.value.trim();
   const password = signupPassword.value.trim();
@@ -84,7 +84,7 @@ async function signup() {
   }
 
   try {
-    const res = await fetch("http://localhost:5000/signup", {
+    const res = await fetch("/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password, role })
@@ -97,7 +97,7 @@ async function signup() {
       return;
     }
 
-    hashOutput.textContent = "Hashed Password:\n" + data.hashedPassword;
+    hashOutput.textContent = "Hashed Password:\n" + (data.hashedPassword || "Stored securely in DB");
     loadUsers();
     loadLogs();
   } catch (err) {
@@ -105,7 +105,7 @@ async function signup() {
   }
 }
 
-// ================= LOGIN =================
+//  LOGIN 
 async function login() {
   const email = loginEmail.value.trim();
   const password = loginPassword.value.trim();
@@ -116,7 +116,7 @@ async function login() {
   }
 
   try {
-    const res = await fetch("http://localhost:5000/login", {
+    const res = await fetch("/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password })
@@ -147,7 +147,7 @@ async function login() {
   }
 }
 
-// ================= COUNTDOWN =================
+//  COUNTDOWN 
 function startCountdown() {
   if (countdownInterval) clearInterval(countdownInterval);
 
@@ -181,7 +181,7 @@ function logoutUI() {
   accessFlow.classList.remove("active");
 }
 
-// ================= REFRESH =================
+//  REFRESH 
 async function refreshAccess() {
   if (!refreshToken) {
     alert("No refresh token available.");
@@ -189,7 +189,7 @@ async function refreshAccess() {
   }
 
   try {
-    const res = await fetch("http://localhost:5000/refresh", {
+    const res = await fetch("/refresh", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: refreshToken })
@@ -213,7 +213,7 @@ async function refreshAccess() {
   }
 }
 
-// ================= PROFILE =================
+//  PROFILE 
 async function getProfile() {
   if (!accessToken) {
     alert("Please login first.");
@@ -221,7 +221,7 @@ async function getProfile() {
   }
 
   try {
-    const res = await fetch("http://localhost:5000/profile", {
+    const res = await fetch("/profile", {
       headers: { Authorization: "Bearer " + accessToken }
     });
 
@@ -231,37 +231,37 @@ async function getProfile() {
       responseBox.innerHTML = `<div class="error">${data.error}</div>`;
       return;
     }
-const role = data.role || "user";
-const joined = data.createdAt
-  ? new Date(data.createdAt).toLocaleDateString()
-  : "N/A";
 
-responseBox.innerHTML = `
-  <div class="profile-card-clean">
-    <h2>Profile</h2>
+    const role = data.role || "user";
+    const joined = data.created_at
+      ? new Date(data.created_at).toLocaleDateString()
+      : "N/A";
 
-    <div class="profile-row">
-      <span class="label">Email</span>
-      <span class="value">${data.email || "N/A"}</span>
-    </div>
+    responseBox.innerHTML = `
+      <div class="profile-card-clean">
+        <h2>Profile</h2>
+        <div class="profile-row">
+          <span class="label">Email</span>
+          <span class="value">${data.email || "N/A"}</span>
+        </div>
+        <div class="profile-row">
+          <span class="label">Role</span>
+          <span class="value">${role}</span>
+        </div>
+        <div class="profile-row">
+          <span class="label">Joined</span>
+          <span class="value">${joined}</span>
+        </div>
+      </div>
+    `;
 
-    <div class="profile-row">
-      <span class="label">Role</span>
-      <span class="value">${role}</span>
-    </div>
-
-    <div class="profile-row">
-      <span class="label">Joined</span>
-      <span class="value">${joined}</span>
-    </div>
-  </div>
-`;
     loadLogs();
   } catch (err) {
     alert("Profile Error: " + err.message);
   }
 }
-// ================= ADMIN ROUTE =================
+
+//  ADMIN ROUTE 
 async function getAdmin() {
   if (!accessToken) {
     alert("Please login first.");
@@ -269,25 +269,21 @@ async function getAdmin() {
   }
 
   try {
-    const res = await fetch("http://localhost:5000/admin", {
+    const res = await fetch("/admin", {
       headers: { Authorization: "Bearer " + accessToken }
     });
 
     const data = await safeJson(res);
 
     if (!res.ok) {
-      responseBox.innerHTML = `
-        <div class="error">
-          ${data.error || "Access Denied"}
-        </div>
-      `;
+      responseBox.innerHTML = `<div class="error">${data.error}</div>`;
       return;
     }
 
     responseBox.innerHTML = `
       <div class="profile-card">
         <h3>Admin Access Granted</h3>
-        <p>${data.message || "You have admin privileges."}</p>
+        <p>${data.message}</p>
       </div>
     `;
 
@@ -297,10 +293,10 @@ async function getAdmin() {
   }
 }
 
-// ================= USERS =================
+//  USERS 
 async function loadUsers() {
   try {
-    const res = await fetch("http://localhost:5000/users");
+    const res = await fetch("/users");
     const data = await safeJson(res);
     usersTable.textContent = JSON.stringify(data, null, 2);
   } catch {
@@ -308,10 +304,10 @@ async function loadUsers() {
   }
 }
 
-// ================= LOGS =================
+//  LOGS 
 async function loadLogs() {
   try {
-    const res = await fetch("http://localhost:5000/logs");
+    const res = await fetch("/logs");
     const data = await safeJson(res);
     logsBox.textContent = data.join("\n");
   } catch {

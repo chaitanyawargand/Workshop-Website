@@ -3,20 +3,21 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import cors from "cors";
 import dotenv from "dotenv";
-import { pool } from "./db.js";
+import {pool} from "./db.js";
 import { authenticate, authorizeRole, logs, log } from "./middleware.js";
+import path from "path";
+import { fileURLToPath } from "url";
 
 dotenv.config();
 
 const app = express();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 app.use(cors());
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
 
-const refreshTokens = new Set(); // better than array
-
-// ========================
-// SIGNUP
-// ========================
+const refreshTokens = new Set();
 app.post("/signup", async (req, res) => {
   try {
     let { email, password, role } = req.body;
@@ -57,11 +58,6 @@ app.post("/signup", async (req, res) => {
     res.status(500).json({ error: "Signup failed" });
   }
 });
-
-
-// ========================
-// LOGIN
-// ========================
 app.post("/login", async (req, res) => {
   try {
     let { email, password } = req.body;
@@ -116,11 +112,6 @@ app.post("/login", async (req, res) => {
     res.status(500).json({ error: "Login failed" });
   }
 });
-
-
-// ========================
-// REFRESH TOKEN
-// ========================
 app.post("/refresh", async (req, res) => {
   try {
     const { token } = req.body;
@@ -160,11 +151,6 @@ app.post("/refresh", async (req, res) => {
     res.status(403).json({ error: "Expired or invalid refresh token" });
   }
 });
-
-
-// ========================
-// PROTECTED ROUTES
-// ========================
 app.get("/profile", authenticate, async (req, res) => {
   try {
     const user = await pool.query(
@@ -195,11 +181,6 @@ app.get(
     res.json({ message: "Welcome Admin!" });
   }
 );
-
-
-// ========================
-// DEBUG ROUTES (For Workshop)
-// ========================
 app.get("/users", async (req, res) => {
   const result = await pool.query(
     "SELECT id,email,role,password,created_at FROM users"
@@ -210,9 +191,7 @@ app.get("/users", async (req, res) => {
 app.get("/logs", (req, res) => {
   res.json(logs);
 });
-
-
-// ========================
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
