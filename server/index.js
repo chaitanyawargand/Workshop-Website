@@ -3,7 +3,9 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import cors from "cors";
 import dotenv from "dotenv";
-import {pool} from "./db.js";
+import path from "path";
+import { fileURLToPath } from "url";
+import { pool } from "./db.js";
 import { authenticate, authorizeRole, logs, log } from "./middleware.js";
 
 dotenv.config();
@@ -12,7 +14,21 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+//  Serve Frontend 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Serve static files from client folder
+app.use(express.static(path.join(__dirname, "client")));
+
+// Serve index.html for root
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "client/index.html"));
+});
+
 const refreshTokens = new Set();
+
+//  AUTH ROUTES 
 app.post("/signup", async (req, res) => {
   try {
     let { email, password, role } = req.body;
@@ -26,7 +42,6 @@ app.post("/signup", async (req, res) => {
 
     log(`Signup attempt for ${email}`);
 
-    // check duplicate user
     const existing = await pool.query(
       "SELECT * FROM users WHERE email=$1",
       [email]
@@ -47,12 +62,12 @@ app.post("/signup", async (req, res) => {
     log("User stored in database");
 
     res.json({ message: "Signup successful", hashedPassword });
-
   } catch (err) {
     console.error("Signup Error:", err);
     res.status(500).json({ error: "Signup failed" });
   }
 });
+
 app.post("/login", async (req, res) => {
   try {
     let { email, password } = req.body;
@@ -76,7 +91,6 @@ app.post("/login", async (req, res) => {
     }
 
     const storedHash = user.rows[0].password;
-
     const valid = await bcrypt.compare(password, storedHash);
 
     if (!valid) {
@@ -101,27 +115,21 @@ app.post("/login", async (req, res) => {
     log("Access & Refresh Tokens generated");
 
     res.json({ accessToken, refreshToken });
-
   } catch (err) {
     console.error("Login Error:", err);
     res.status(500).json({ error: "Login failed" });
   }
 });
+
 app.post("/refresh", async (req, res) => {
   try {
     const { token } = req.body;
 
-    if (!token) {
-      return res.status(401).json({ error: "Refresh token required" });
-    }
-
-    if (!refreshTokens.has(token)) {
-      return res.status(403).json({ error: "Invalid refresh token" });
-    }
+    if (!token) return res.status(401).json({ error: "Refresh token required" });
+    if (!refreshTokens.has(token)) return res.status(403).json({ error: "Invalid refresh token" });
 
     const decoded = jwt.verify(token, process.env.REFRESH_SECRET);
 
-    // fetch role again from DB (important for workshop explanation)
     const user = await pool.query(
       "SELECT role FROM users WHERE id=$1",
       [decoded.id]
@@ -138,14 +146,14 @@ app.post("/refresh", async (req, res) => {
     );
 
     log("New Access Token generated from Refresh Token");
-
     res.json({ accessToken: newAccessToken });
-
   } catch (err) {
     console.error("Refresh Error:", err);
     res.status(403).json({ error: "Expired or invalid refresh token" });
   }
 });
+
+//  PROTECTED ROUTES 
 app.get("/profile", authenticate, async (req, res) => {
   try {
     const user = await pool.query(
@@ -162,20 +170,16 @@ app.get("/profile", authenticate, async (req, res) => {
       role: user.rows[0].role,
       createdAt: user.rows[0].created_at
     });
-
   } catch (err) {
     console.error("Profile Error:", err);
     res.status(500).json({ error: "Failed to fetch profile" });
   }
 });
-app.get(
-  "/admin",
-  authenticate,
-  authorizeRole("admin"),
-  (req, res) => {
-    res.json({ message: "Welcome Admin!" });
-  }
-);
+
+app.get("/admin", authenticate, authorizeRole("admin"), (req, res) => {
+  res.json({ message: "Welcome Admin!" });
+});
+
 app.get("/users", async (req, res) => {
   const result = await pool.query(
     "SELECT id,email,role,password,created_at FROM users"
@@ -186,6 +190,8 @@ app.get("/users", async (req, res) => {
 app.get("/logs", (req, res) => {
   res.json(logs);
 });
+
+//  SERVER 
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
