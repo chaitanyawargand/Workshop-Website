@@ -86,17 +86,54 @@ async function signup() {
     return;
   }
 
+  // --- BEGIN VISUALIZER ---
+  const visualizerModal = document.getElementById("visualizerModal");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalRequestBox = document.getElementById("modalRequestBox");
+  const modalResponseBox = document.getElementById("modalResponseBox");
+  const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+  // Reset modal state
+  visualizerModal.classList.add("active");
+  modalTitle.textContent = "Preparing Request...";
+  modalTitle.classList.add("typing-animation");
+  modalRequestBox.textContent = "";
+  modalResponseBox.textContent = "";
+  modalCloseBtn.style.display = "none";
+  modalRequestBox.classList.add("highlight");
+  modalResponseBox.classList.remove("highlight");
+
+  const requestBody = { email, password, role };
+  const hostName = new URL(API_BASE).host;
+  const requestDetails = `POST /signup HTTP/1.1\nHost: ${hostName}\nContent-Type: application/json\n\n${JSON.stringify(requestBody, null, 2)}`;
+
+  // Animate request typing
+  await typeText(modalRequestBox, requestDetails, 10);
+
+  modalTitle.textContent = "Sending Request...";
+  await new Promise(r => setTimeout(r, 600)); // fake delay for visibility
+
   try {
     const res = await fetch(`${API_BASE}/signup`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, role })
+      body: JSON.stringify(requestBody)
     });
 
     const data = await safeJson(res);
 
+    modalTitle.textContent = "Receiving Response...";
+    modalRequestBox.classList.remove("highlight");
+    modalResponseBox.classList.add("highlight");
+
+    const responseDetails = `HTTP/1.1 ${res.status} ${res.statusText}\nContent-Type: application/json\n\n${JSON.stringify(data, null, 2)}`;
+    await typeText(modalResponseBox, responseDetails, 10);
+
+    modalTitle.textContent = res.ok ? "Signup Successful!" : "Signup Failed";
+    modalTitle.classList.remove("typing-animation");
+    modalCloseBtn.style.display = "block";
+
     if (!res.ok) {
-      alert(data.error || "Signup failed");
       return;
     }
 
@@ -104,7 +141,10 @@ async function signup() {
     loadUsers();
     loadLogs();
   } catch (err) {
-    alert("Signup Error: " + err.message);
+    modalTitle.textContent = "Network Error";
+    modalTitle.classList.remove("typing-animation");
+    modalResponseBox.textContent = "Error: " + err.message;
+    modalCloseBtn.style.display = "block";
   }
 }
 
@@ -314,6 +354,19 @@ async function loadLogs() {
     logsBox.textContent = data.join("\n");
   } catch {
     logsBox.textContent = "Error loading logs";
+  }
+}
+
+// --- VISUALIZER HELPERS ---
+function closeVisualizer() {
+  document.getElementById("visualizerModal").classList.remove("active");
+}
+
+async function typeText(element, text, speed) {
+  element.textContent = "";
+  for (let i = 0; i < text.length; i++) {
+    element.textContent += text.charAt(i);
+    await new Promise(r => setTimeout(r, text.charAt(i) === ' ' || text.charAt(i) === '\n' ? speed / 3 : speed));
   }
 }
 

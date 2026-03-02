@@ -1,101 +1,125 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <title>Authentication Visualizer Lab</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<header>
-  <h1>Authentication Visualizer Lab</h1>
-  <div class="status">
-    Status: <span id="statusBadge" class="badge offline">Not Logged In</span>
-    <span id="timer"></span>
-  </div>
-</header>
-
-<div class="main">
-
-  <!-- LEFT SIDE -->
-  <div class="panel">
-
-    <div class="card">
-      <h2>Signup</h2>
-      <input id="signupEmail" placeholder="Email">
-      <input id="signupPassword" placeholder="Password" type="password">
-      <select id="signupRole">
-        <option value="user">User</option>
-        <option value="admin">Admin</option>
-      </select>
-      <button onclick="signup()">Create Account</button>
-      <div class="output" id="hashOutput"></div>
+  <header>
+    <h1>Authentication Visualizer Lab</h1>
+    <div class="status">
+      Status: <span id="statusBadge" class="badge offline">Not Logged In</span>
+      <span id="timer"></span>
     </div>
+  </header>
 
-    <div class="card">
-      <h2>Login</h2>
-      <input id="loginEmail" placeholder="Email">
-      <input id="loginPassword" placeholder="Password" type="password">
-      <button onclick="login()">Login</button>
+  <div class="main">
 
-      <h3>Access Token</h3>
-      <textarea id="accessTokenBox" readonly></textarea>
+    <!-- LEFT SIDE -->
+    <div class="panel">
 
-      <h3>Refresh Token</h3>
-      <textarea id="refreshTokenBox" readonly></textarea>
-
-      <button onclick="refreshAccess()">Refresh Access Token</button>
-      <h3>Decoded Access Token</h3>
-<h3>JWT Breakdown</h3>
-<div class="jwt-container">
-  <div>
-    <h4>Header</h4>
-    <div class="jwt-part" id="jwtHeader">-</div>
-  </div>
-  <div>
-    <h4>Payload</h4>
-    <div class="jwt-part" id="jwtPayload">-</div>
-  </div>
-  <div>
-    <h4>Signature</h4>
-    <div class="jwt-part" id="jwtSignature">-</div>
-  </div>
-</div>
-
-<h3>Token Flow</h3>
-<div class="flow-diagram">
-  <div class="flow-step active" id="accessFlow">Access Token → API</div>
-  <div class="flow-step" id="refreshFlow">Refresh → New Access</div>
-</div>
-    </div>
-
-    <div class="card">
-      <h2>Protected Routes</h2>
-      <div class="button-group">
-        <button onclick="getProfile()">Profile</button>
-        <button onclick="getAdmin()">Admin</button>
+      <div class="card">
+        <h2>Signup</h2>
+        <input id="signupEmail" placeholder="Email">
+        <input id="signupPassword" placeholder="Password" type="password">
+        <select id="signupRole">
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button onclick="signup()">Create Account</button>
+        <div class="output" id="hashOutput"></div>
       </div>
-      <div class="output" id="responseBox"></div>
+
+      <div class="card">
+        <h2>Login</h2>
+        <input id="loginEmail" placeholder="Email">
+        <input id="loginPassword" placeholder="Password" type="password">
+        <button onclick="login()">Login</button>
+
+        <h3>Access Token</h3>
+        <textarea id="accessTokenBox" readonly></textarea>
+
+        <h3>Refresh Token</h3>
+        <textarea id="refreshTokenBox" readonly></textarea>
+
+        <button onclick="refreshAccess()">Refresh Access Token</button>
+        <h3>Decoded Access Token</h3>
+        <h3>JWT Breakdown</h3>
+        <div class="jwt-container">
+          <div>
+            <h4>Header</h4>
+            <div class="jwt-part" id="jwtHeader">-</div>
+          </div>
+          <div>
+            <h4>Payload</h4>
+            <div class="jwt-part" id="jwtPayload">-</div>
+          </div>
+          <div>
+            <h4>Signature</h4>
+            <div class="jwt-part" id="jwtSignature">-</div>
+          </div>
+        </div>
+
+        <h3>Token Flow</h3>
+        <div class="flow-diagram">
+          <div class="flow-step active" id="accessFlow">Access Token → API</div>
+          <div class="flow-step" id="refreshFlow">Refresh → New Access</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Protected Routes</h2>
+        <div class="button-group">
+          <button onclick="getProfile()">Profile</button>
+          <button onclick="getAdmin()">Admin</button>
+        </div>
+        <div class="output" id="responseBox"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="panel">
+
+      <div class="card">
+        <h2>Users Table</h2>
+        <div class="scroll-box" id="usersTable"></div>
+      </div>
+
+      <div class="card">
+        <h2>Server Logs</h2>
+        <div class="scroll-box logs" id="logsBox"></div>
+      </div>
+
     </div>
 
   </div>
 
-  <!-- RIGHT SIDE -->
-  <div class="panel">
+  <!-- REQUEST VISUALIZER MODAL -->
+  <div id="visualizerModal" class="modal">
+    <div class="modal-content">
+      <h2 id="modalTitle">Sending Request...</h2>
 
-    <div class="card">
-      <h2>Users Table</h2>
-      <div class="scroll-box" id="usersTable"></div>
+      <div class="modal-body">
+        <div class="code-block-container">
+          <h3>Request</h3>
+          <pre id="modalRequestBox" class="code-block"></pre>
+        </div>
+
+        <div class="code-block-container">
+          <h3>Response</h3>
+          <pre id="modalResponseBox" class="code-block"></pre>
+        </div>
+      </div>
+
+      <button id="modalCloseBtn" onclick="closeVisualizer()" style="display:none; margin-top:20px;">Continue</button>
     </div>
-
-    <div class="card">
-      <h2>Server Logs</h2>
-      <div class="scroll-box logs" id="logsBox"></div>
-    </div>
-
   </div>
 
-</div>
-
-<script src="script.js"></script>
+  <script src="script.js"></script>
 </body>
+
 </html>

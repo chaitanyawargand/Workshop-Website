@@ -60,7 +60,7 @@ app.post("/signup", async (req, res) => {
     );
 
     log("User stored in database");
-
+   
     res.json({ message: "Signup successful", hashedPassword });
   } catch (err) {
     console.error("Signup Error:", err);
