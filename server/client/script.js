@@ -348,8 +348,11 @@ async function loadUsers() {
 
 //  LOGS 
 async function loadLogs() {
+  if (!accessToken) return; 
   try {
-    const res = await fetch(`${API_BASE}/logs`);
+    const res = await fetch(`${API_BASE}/logs`, {
+      headers: { Authorization: "Bearer " + accessToken }
+    });
     const data = await safeJson(res);
     logsBox.textContent = data.join("\n");
   } catch {

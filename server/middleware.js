@@ -1,10 +1,17 @@
-
 import jwt from "jsonwebtoken";
 
-export const logs = [];
+// Store logs per user
+export const logs = {}; // { userId: [messages] }
 
-export const log = (message) => {
-  logs.push(message);
+export const log = (message, userId = null) => {
+  if (userId) {
+    if (!logs[userId]) logs[userId] = [];
+    logs[userId].push(message);
+  } else {
+    // global log (optional)
+    if (!logs["global"]) logs["global"] = [];
+    logs["global"].push(message);
+  }
 };
 
 export const authenticate = (req, res, next) => {
@@ -19,7 +26,7 @@ export const authenticate = (req, res, next) => {
     log("Verifying Access Token");
     const decoded = jwt.verify(token, process.env.ACCESS_SECRET);
     req.user = decoded;
-    log("Token valid");
+    log("Token valid", decoded.id);
     next();
   } catch (err) {
     log("Token invalid or expired");
@@ -29,7 +36,7 @@ export const authenticate = (req, res, next) => {
 
 export const authorizeRole = (role) => {
   return (req, res, next) => {
-    log("Checking role authorization");
+    log("Checking role authorization", req.user?.id);
     if (req.user.role !== role) {
       return res.status(403).json({ error: "Access denied" });
     }
