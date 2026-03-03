@@ -383,3 +383,83 @@ button:hover {
   margin-right: auto;
   display: block;
 }
+.error-notification {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-150px);
+  background: #161b22;
+  color: #e6edf3;
+  padding: 16px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  max-width: 500px;
+  z-index: 9999;
+  min-height: 50px;
+  border-left: 4px solid #f85149;
+  border: 1px solid #30363d;
+  font-weight: 500;
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.320, 1);
+}
+
+.error-notification.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+.error-notification.hide {
+  transform: translateX(-50%) translateY(-150px);
+  opacity: 0;
+}
+
+#errorMessage {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.error-close {
+  background: transparent;
+  border: none;
+  color: #f85149;
+  font-size: 24px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.error-close:hover {
+  background: #30363d;
+  transform: scale(1.1);
+}
+
+@keyframes slideInDown {
+  from {
+    transform: translateX(-50%) translateY(-150px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOutUp {
+  from {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-50%) translateY(-150px);
+    opacity: 0;
+  }
+}

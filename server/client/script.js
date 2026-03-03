@@ -32,6 +32,40 @@ const jwtSignatureBox = document.getElementById("jwtSignature");
 const accessFlow = document.getElementById("accessFlow");
 const refreshFlow = document.getElementById("refreshFlow");
 
+//  ERROR NOTIFICATION SYSTEM
+let errorTimeout = null;
+
+function showError(message) {
+  const errorNotification = document.getElementById("errorNotification");
+  const errorMessage = document.getElementById("errorMessage");
+
+  // Clear any existing timeout
+  if (errorTimeout) clearTimeout(errorTimeout);
+
+  // Set the error message
+  errorMessage.textContent = message;
+
+  // Show the notification
+  errorNotification.classList.remove("hide");
+  errorNotification.classList.add("show");
+
+  // Auto-hide after 5 seconds
+  errorTimeout = setTimeout(() => {
+    closeError();
+  }, 5000);
+}
+
+function closeError() {
+  const errorNotification = document.getElementById("errorNotification");
+  errorNotification.classList.remove("show");
+  errorNotification.classList.add("hide");
+
+  if (errorTimeout) {
+    clearTimeout(errorTimeout);
+    errorTimeout = null;
+  }
+}
+
 //  SAFE JSON HELPER 
 async function safeJson(res) {
   const text = await res.text();
@@ -82,7 +116,7 @@ async function signup() {
   const role = signupRole.value;
 
   if (!email || !password) {
-    alert("Please enter both email and password.");
+    showError("Please enter both email and password.");
     return;
   }
 
@@ -154,7 +188,7 @@ async function login() {
   const password = loginPassword.value.trim();
 
   if (!email || !password) {
-    alert("Please enter both email and password.");
+    showError("Please enter both email and password.");
     return;
   }
 
@@ -168,7 +202,7 @@ async function login() {
     const data = await safeJson(res);
 
     if (!res.ok) {
-      alert(data.error || "Login Failed");
+      showError(data.error || "Login Failed");
       return;
     }
 
@@ -186,7 +220,7 @@ async function login() {
 
     loadLogs();
   } catch (err) {
-    alert("Login Error: " + err.message);
+    showError("Login Error: " + err.message);
   }
 }
 
@@ -227,7 +261,7 @@ function logoutUI() {
 //  REFRESH 
 async function refreshAccess() {
   if (!refreshToken) {
-    alert("No refresh token available.");
+    showError("No refresh token available.");
     return;
   }
 
@@ -241,7 +275,7 @@ async function refreshAccess() {
     const data = await safeJson(res);
 
     if (!res.ok) {
-      alert(data.error || "Refresh Failed");
+      showError(data.error || "Refresh Failed");
       return;
     }
 
@@ -252,14 +286,14 @@ async function refreshAccess() {
     startCountdown();
     loadLogs();
   } catch (err) {
-    alert("Refresh Error: " + err.message);
+    showError("Refresh Error: " + err.message);
   }
 }
 
 //  PROFILE 
 async function getProfile() {
   if (!accessToken) {
-    alert("Please login first.");
+    showError("Please login first.");
     return;
   }
 
@@ -299,14 +333,14 @@ async function getProfile() {
     `;
     loadLogs();
   } catch (err) {
-    alert("Profile Error: " + err.message);
+    showError("Profile Error: " + err.message);
   }
 }
 
 //  ADMIN ROUTE 
 async function getAdmin() {
   if (!accessToken) {
-    alert("Please login first.");
+    showError("Please login first.");
     return;
   }
 
@@ -331,7 +365,7 @@ async function getAdmin() {
 
     loadLogs();
   } catch (err) {
-    alert("Admin Error: " + err.message);
+    showError("Admin Error: " + err.message);
   }
 }
 
