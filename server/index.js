@@ -3,14 +3,26 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import cors from "cors";
 import dotenv from "dotenv";
+import path from "path";
 import {pool} from "./db.js";
 import { authenticate, authorizeRole, logs, log } from "./middleware.js";
+
+// __dirname is not available in ES modules, compute it from path
+const __dirname = path.resolve();
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// serve client static assets
+app.use(express.static(path.join(__dirname, "client")));
+
+// root route to deliver the HTML page
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "client", "index.html"));
+});
 
 const refreshTokens = new Set();
 // SIGNUP
@@ -145,6 +157,7 @@ app.get("/users", async (req, res) => {
   );
   res.json(result.rows);
 });
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
